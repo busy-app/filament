@@ -7,6 +7,8 @@ plugins {
 }
 
 val versionName = providers.gradleProperty("VERSION_NAME").get()
+// the GitHub repository whose releases hold the desktop archives (a fork passes its own)
+val releasesRepo = providers.gradleProperty("FILAMENT_RELEASES_REPO").getOrElse("google/filament")
 val tools = listOf("matc", "cmgen")
 
 data class PlatformConfig(
@@ -23,7 +25,7 @@ val platforms = mapOf(
 
 platforms.forEach { (platform, config) ->
     val platformName = platform.replaceFirstChar { it.uppercase() }
-    val remoteUrl = "https://github.com/google/filament/releases/download/v$versionName/${config.archive}"
+    val remoteUrl = "https://github.com/$releasesRepo/releases/download/v$versionName/${config.archive}"
     val downloadFile = layout.buildDirectory.file("downloads/${config.archive}")
     val extractDir = layout.buildDirectory.dir("extracted/filament-v$versionName-$platform")
 
