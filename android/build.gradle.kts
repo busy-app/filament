@@ -69,11 +69,16 @@ version = providers.gradleProperty("VERSION_NAME").get()
 
 // See https://github.com/gradle-nexus/publish-plugin
 // Publish to https://oss.sonatype.org/ (not s01)
+// A fork publishes under its own namespace with -PSONATYPE_PACKAGE_GROUP=<namespace>; the staging
+// profile id below is Google's.
+val sonatypePackageGroup = providers.gradleProperty("SONATYPE_PACKAGE_GROUP").orNull
 nexusPublishing {
-    packageGroup.set("com.google.android")
+    packageGroup.set(sonatypePackageGroup ?: "com.google.android")
     repositories {
         sonatype {
-            stagingProfileId.set("9a75a224a4f17b")
+            if (sonatypePackageGroup == null) {
+                stagingProfileId.set("9a75a224a4f17b")
+            }
             nexusUrl.set(uri("https://ossrh-staging-api.central.sonatype.com/service/local/"))
             snapshotRepositoryUrl.set(uri("https://central.sonatype.com/repository/maven-snapshots/"))
         }
