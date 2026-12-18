@@ -1,0 +1,39 @@
+name: Signing check
+
+# Throwaway: shows which key the Maven signing secrets hold and whether Central can find it.
+on:
+  push:
+    branches: [ci-signing-check]
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Inspect the signing key
+        env:
+          KEY: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEY }}
+          KEY_ID: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEYID }}
+          PASSWORD: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEYPASSWORD }}
+        run: |
+          export GNUPGHOME="$(mktemp -d)"
+          if grep -q "BEGIN PGP" <<< "${KEY}"; then
+            echo "format: armored"
+            printf '%s\n' "${KEY}" > key.asc
+          else
+            echo "format: base64 without armor"
+            tr -d ' \r\n' <<< "${KEY}" | base64 -d > key.asc
+          fi
+          echo "key id secret length: ${#KEY_ID}, last 8 chars: ${KEY_ID: -8}"
+          gpg --batch --import key.asc 2>&1 | grep -v '"'
+          gpg --list-secret-keys --with-subkey-fingerprints --keyid-format long | grep -v '^uid'
+          echo test > test.txt
+          gpg --batch --pinentry-mode loopback --passphrase "${PASSWORD}" \
+              ${KEY_ID:+--local-user "${KEY_ID}!"} --detach-sign --armor test.txt
+          gpg --list-packets test.txt.asc | grep -E "keyid|issuer"
+          for fpr in $(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10}'); do
+            ubuntu=$(curl -s "https://keyserver.ubuntu.com/pks/lookup?op=index&options=mr&search=0x${fpr}" | grep -c '^pub' || true)
+            openpgp=$(curl -s -o /dev/null -w '%{http_code}' "https://keys.openpgp.org/vks/v1/by-fingerprint/${fpr}")
+            echo "${fpr}: keyserver.ubuntu.com=${ubuntu} keys.openpgp.org=${openpgp}"
+          done
