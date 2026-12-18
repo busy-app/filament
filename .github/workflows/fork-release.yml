@@ -1,0 +1,57 @@
+name: Fork release
+
+# Each push to a release/<version> branch tags the pushed commit as v<version>.<n> (n counts up
+# from 1), creates a GitHub release for the tag and builds the Android artifacts into it with
+# release.yml.
+
+on:
+  push:
+    branches:
+      - 'release/**'
+
+concurrency:
+  group: fork-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  create-release:
+    name: create-release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Create the tag and the release
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -e
+          VERSION="${GITHUB_REF_NAME#release/}"
+          # release.yml takes the part of the tag after its last "/".
+          if [[ -z "${VERSION}" || "${VERSION}" == */* ]]; then
+            echo "Branch ${GITHUB_REF_NAME} must be release/<version>, without another /" >&2
+            exit 1
+          fi
+          # Counts the tags made for this branch so far (first page of 30 only; a deleted tag
+          # makes the next number collide).
+          COUNT=$(gh api "repos/${GH_REPO}/git/matching-refs/tags/v${VERSION}." --jq length)
+          TAG="v${VERSION}.$((COUNT + 1))"
+          gh release create "${TAG}" --target "${GITHUB_SHA}" --title "${TAG}" \
+              --notes "Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA}."
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+  build-android:
+    name: build
+    needs: create-release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      platform: android
+      release_tag: ${{ needs.create-release.outputs.tag }}
+    secrets: inherit

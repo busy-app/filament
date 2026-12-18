@@ -7,7 +7,7 @@ name: Release
 # the platform specified in the dispatch event.
 
 env:
-  RELEASE_TAG: ${{ github.event.inputs.release_tag }}
+  RELEASE_TAG: ${{ inputs.release_tag }}
 
 on:
   workflow_dispatch:
@@ -20,12 +20,21 @@ on:
         description: 'Release tag to build (e.g., v1.13.0)'
         required: true
         default: 'v1.13.0'
+  # Called by fork-release.yml for each push to a release/** branch.
+  workflow_call:
+    inputs:
+      platform:
+        type: string
+        required: true
+      release_tag:
+        type: string
+        required: true
 
 jobs:
   build-linux:
     name: build-linux
     runs-on: 'ubuntu-24.04'
-    if: github.event_name == 'release' || github.event.inputs.platform == 'desktop'
+    if: github.event_name == 'release' || inputs.platform == 'desktop'
     permissions:
       contents: write
     steps:
@@ -61,7 +70,7 @@ jobs:
   build-arm-linux:
     name: build-arm-linux
     runs-on: 'ubuntu-24.04-arm'
-    if: github.event_name == 'release' || github.event.inputs.platform == 'desktop'
+    if: github.event_name == 'release' || inputs.platform == 'desktop'
     permissions:
       contents: write
     steps:
@@ -97,7 +106,7 @@ jobs:
   build-mac:
     name: build-mac
     runs-on: macos-15
-    if: github.event_name == 'release' || github.event.inputs.platform == 'desktop'
+    if: github.event_name == 'release' || inputs.platform == 'desktop'
     permissions:
       contents: write
     steps:
@@ -133,7 +142,7 @@ jobs:
   build-web:
     name: build-web
     runs-on: 'ubuntu-24.04-arm'
-    if: github.event_name == 'release' || github.event.inputs.platform == 'web'
+    if: github.event_name == 'release' || inputs.platform == 'web'
     permissions:
       contents: write
     steps:
@@ -170,7 +179,7 @@ jobs:
   build-android:
     name: build-android
     runs-on: 'ubuntu-24.04'
-    if: github.event_name == 'release' || github.event.inputs.platform == 'android'
+    if: github.event_name == 'release' || inputs.platform == 'android'
     permissions:
       contents: write
     steps:
@@ -234,7 +243,7 @@ jobs:
     # Depends on the Mac, Linux, and Windows builds for host tools.
     needs: [build-mac, build-linux, build-windows, build-android]
     # Needs Google's Sonatype and signing secrets, which forks don't have.
-    if: github.repository == 'google/filament' && (github.event_name == 'release' || github.event.inputs.platform == 'android')
+    if: github.repository == 'google/filament' && (github.event_name == 'release' || inputs.platform == 'android')
     permissions:
       contents: write
     steps:
@@ -281,7 +290,7 @@ jobs:
   build-ios:
     name: build-ios
     runs-on: macos-15
-    if: github.event_name == 'release' || github.event.inputs.platform == 'ios'
+    if: github.event_name == 'release' || inputs.platform == 'ios'
     permissions:
       contents: write
     steps:
@@ -319,7 +328,7 @@ jobs:
   build-windows:
     name: build-windows
     runs-on: windows-2022
-    if: github.event_name == 'release' || github.event.inputs.platform == 'windows'
+    if: github.event_name == 'release' || inputs.platform == 'windows'
     permissions:
       contents: write
     steps:
