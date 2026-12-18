@@ -1,8 +1,8 @@
 name: Fork release
 
 # Each push to a release/<version> branch tags the pushed commit as v<version>.<n> (n counts up
-# from 1), creates a GitHub release for the tag and builds the Android artifacts into it with
-# release.yml.
+# from 1), creates a GitHub release for the tag and builds every platform into it with
+# release.yml, which then publishes to Maven Central.
 
 on:
   push:
@@ -45,13 +45,13 @@ jobs:
               --notes "Built from ${GITHUB_REF_NAME} at ${GITHUB_SHA}."
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
-  build-android:
+  build:
     name: build
     needs: create-release
     permissions:
       contents: write
     uses: ./.github/workflows/release.yml
     with:
-      platform: android
+      platform: all
       release_tag: ${{ needs.create-release.outputs.tag }}
     secrets: inherit
