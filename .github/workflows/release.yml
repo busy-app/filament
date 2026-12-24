@@ -33,7 +33,7 @@ on:
 jobs:
   build-linux:
     name: build-linux
-    runs-on: [self-hosted, filament-debian]
+    runs-on: [self-hosted, Linux, Android]
     if: github.event_name == 'release' || inputs.platform == 'desktop' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -69,7 +69,7 @@ jobs:
 
   build-arm-linux:
     name: build-arm-linux
-    runs-on: [self-hosted, filament-debian-arm]
+    runs-on: 'ubuntu-24.04-arm'
     if: github.event_name == 'release' || inputs.platform == 'desktop' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -141,7 +141,7 @@ jobs:
 
   build-web:
     name: build-web
-    runs-on: [self-hosted, filament-debian]
+    runs-on: [self-hosted, Linux, Android]
     if: github.event_name == 'release' || inputs.platform == 'web' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -178,7 +178,7 @@ jobs:
 
   build-android:
     name: build-android
-    runs-on: [self-hosted, filament-debian]
+    runs-on: [self-hosted, Linux, Android]
     if: github.event_name == 'release' || inputs.platform == 'android' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -238,7 +238,7 @@ jobs:
 
   maven-publish:
     name: maven-publish (${{ matrix.repository }})
-    runs-on: [self-hosted, filament-debian]
+    runs-on: ubuntu-24.04
     # Depends on the the Android build for the Android binaries.
     # Depends on the Mac, Linux, and Windows builds for host tools.
     needs: [build-mac, build-linux, build-windows, build-android]
@@ -385,7 +385,7 @@ jobs:
 
   build-windows:
     name: build-windows
-    runs-on: [self-hosted, filament-windows]
+    runs-on: windows-2022
     if: github.event_name == 'release' || inputs.platform == 'windows' || inputs.platform == 'all'
     permissions:
       contents: write
