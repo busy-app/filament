@@ -236,20 +236,14 @@ jobs:
             const globber = await glob.create(['out/*.aar', 'out/*.apk', 'out/*.tgz'].join('\n'));
             await upload({ github, context }, await globber.glob(), TAG);
 
-  maven-publish:
-    name: maven-publish (${{ matrix.repository }})
+  reposilite-publish:
+    name: reposilite-publish
     runs-on: 'ubuntu-24.04'
     # Depends on the the Android build for the Android binaries.
     # Depends on the Mac, Linux, and Windows builds for host tools.
     needs: [build-mac, build-linux, build-windows, build-android]
     # The fork publishes only from a full build (platform "all").
     if: github.repository != 'google/filament' && (github.event_name == 'release' || inputs.platform == 'all')
-    # One job per repository, so one can be re-run without the other. Reposilite has no staging and
-    # refuses a second upload: delete a half-uploaded version there before re-running its job.
-    strategy:
-      fail-fast: false
-      matrix:
-        repository: [central, reposilite]
     permissions:
       contents: write
     steps:
@@ -283,34 +277,13 @@ jobs:
           tar -xzvf filament-${TAG}-android-native.tgz -C out/android-release/
         env:
           TAG: ${{ steps.git_ref.outputs.tag }}
-      - name: Show the signing key
-        # Fingerprints only, to check against keys.openpgp.org / keyserver.ubuntu.com when Central
-        # can't find the public key.
-        run: |
-          gpg --batch --with-subkey-fingerprints --show-keys <<< "${SIGNING_KEY}" | grep -v '^ *uid' || true
-          echo "signing key id: ${SIGNING_KEY_ID:-<primary key>}"
-        env:
-          SIGNING_KEY: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEY }}
-          SIGNING_KEY_ID: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEYID }}
       - name: Publish
-        # The version is the tag without its "v". On Central, MAVEN_AUTO_RELEASE=true publishes the
-        # staging repository; otherwise it is only closed (validated), to be published from the portal.
+        # The version is the tag without its "v". Reposilite has no staging and refuses a second
+        # upload: delete a half-uploaded version there before re-running this job.
         run: |
           cd android
-          FINISH=()
-          if [[ "${MAVEN_TARGET}" == "reposilite" ]]; then
-            PUBLISH=publishAllPublicationsToMavenRepository
-          else
-            PUBLISH=publishToSonatype
-            if [[ "${MAVEN_AUTO_RELEASE}" == "true" ]]; then
-              FINISH=(closeAndReleaseSonatypeStagingRepository)
-            else
-              FINISH=(closeSonatypeStagingRepository)
-            fi
-          fi
           ./gradlew \
               -PGROUP="${MAVEN_GROUP}" \
-              -PSONATYPE_PACKAGE_GROUP="${MAVEN_NAMESPACE}" \
               -PVERSION_NAME="${TAG#v}" \
               -PPOM_URL="https://github.com/${REPOSITORY}" \
               -PPOM_SCM_URL="https://github.com/${REPOSITORY}" \
@@ -319,25 +292,17 @@ jobs:
               -PPOM_DEVELOPER_ID="${OWNER}" \
               -PPOM_DEVELOPER_NAME="${OWNER}" \
               -PFILAMENT_RELEASES_REPO="${REPOSITORY}" \
-              ":filament-android:${PUBLISH}" \
-              ":filamat-android:${PUBLISH}" \
-              ":gltfio-android:${PUBLISH}" \
-              ":filament-utils-android:${PUBLISH}" \
-              ":filament-tools:${PUBLISH}" \
-              "${FINISH[@]}"
+              ":filament-android:publishAllPublicationsToMavenRepository" \
+              ":filamat-android:publishAllPublicationsToMavenRepository" \
+              ":gltfio-android:publishAllPublicationsToMavenRepository" \
+              ":filament-utils-android:publishAllPublicationsToMavenRepository" \
+              ":filament-tools:publishAllPublicationsToMavenRepository"
         env:
-          MAVEN_TARGET: ${{ matrix.repository }}
           TAG: ${{ steps.git_ref.outputs.tag }}
-          # The verified Central namespace, and the group the AARs are published under.
-          MAVEN_NAMESPACE: ${{ vars.MAVEN_NAMESPACE || 'ru.astrainteractive' }}
           MAVEN_GROUP: ${{ vars.MAVEN_GROUP || 'ru.astrainteractive.filament' }}
-          MAVEN_AUTO_RELEASE: ${{ vars.MAVEN_AUTO_RELEASE }}
           REPOSITORY: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
-          # Same secret names as the klibs repositories (Central Portal user token, in-memory key).
-          ORG_GRADLE_PROJECT_sonatypeUsername: ${{ secrets.ORG_GRADLE_PROJECT_MAVENCENTRALUSERNAME }}
-          ORG_GRADLE_PROJECT_sonatypePassword: ${{ secrets.ORG_GRADLE_PROJECT_MAVENCENTRALPASSWORD }}
-          # FilamentPublishPlugin's own Maven repository, which only the reposilite job publishes to.
+          # FilamentPublishPlugin's own Maven repository.
           ORG_GRADLE_PROJECT_RELEASE_REPOSITORY_URL: ${{ vars.REPOSILITE_URL || 'https://reposilite.astrainteractive.ru/releases' }}
           ORG_GRADLE_PROJECT_SONATYPE_NEXUS_USERNAME: ${{ secrets.ORG_GRADLE_PROJECT_REPOSILITEUSERNAME }}
           ORG_GRADLE_PROJECT_SONATYPE_NEXUS_PASSWORD: ${{ secrets.ORG_GRADLE_PROJECT_REPOSILITEPASSWORD }}
