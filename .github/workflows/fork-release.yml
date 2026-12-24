@@ -2,7 +2,7 @@ name: Fork release
 
 # Each push to a release/<version> branch tags the pushed commit as v<version>.<n> (n counts up
 # from 1), creates a GitHub release for the tag and builds every platform into it with
-# release.yml, which then publishes to Maven Central and Reposilite.
+# release.yml, which then publishes to Reposilite.
 
 on:
   push:
@@ -18,7 +18,7 @@ permissions: {}
 jobs:
   create-release:
     name: create-release
-    runs-on: [self-hosted, filament-debian]
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     outputs:
