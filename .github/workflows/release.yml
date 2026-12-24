@@ -105,7 +105,7 @@ jobs:
 
   build-mac:
     name: build-mac
-    runs-on: [self-hosted, filament-mac-arm]
+    runs-on: macos-15
     if: github.event_name == 'release' || inputs.platform == 'desktop' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -347,7 +347,7 @@ jobs:
 
   build-ios:
     name: build-ios
-    runs-on: [self-hosted, filament-mac-arm]
+    runs-on: macos-15
     if: github.event_name == 'release' || inputs.platform == 'ios' || inputs.platform == 'all'
     permissions:
       contents: write
