@@ -12,3 +12,6 @@ appropriate header in [RELEASE_NOTES.md](./RELEASE_NOTES.md).
   creates
 - android: `Engine.Builder.blobCache(BlobCache)` lets apps provide a blob cache, e.g. for OpenGL
   program binaries or the Vulkan pipeline cache
+- android: `Engine.destroySwapChainKeepingWindow()` destroys a `SwapChain` without waiting for the
+  driver thread and returns its `ANativeWindow` reference as a `NativeWindowReference`, which the
+  caller closes once pending commands have run (#10938)
