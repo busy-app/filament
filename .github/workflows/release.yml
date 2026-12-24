@@ -33,7 +33,7 @@ on:
 jobs:
   build-linux:
     name: build-linux
-    runs-on: 'ubuntu-24.04'
+    runs-on: [self-hosted, filament-debian]
     if: github.event_name == 'release' || inputs.platform == 'desktop' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -69,7 +69,7 @@ jobs:
 
   build-arm-linux:
     name: build-arm-linux
-    runs-on: 'ubuntu-24.04-arm'
+    runs-on: [self-hosted, filament-debian-arm]
     if: github.event_name == 'release' || inputs.platform == 'desktop' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -105,7 +105,7 @@ jobs:
 
   build-mac:
     name: build-mac
-    runs-on: macos-15
+    runs-on: [self-hosted, filament-mac-arm]
     if: github.event_name == 'release' || inputs.platform == 'desktop' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -141,7 +141,7 @@ jobs:
 
   build-web:
     name: build-web
-    runs-on: 'ubuntu-24.04-arm'
+    runs-on: [self-hosted, filament-debian]
     if: github.event_name == 'release' || inputs.platform == 'web' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -178,7 +178,7 @@ jobs:
 
   build-android:
     name: build-android
-    runs-on: 'ubuntu-24.04'
+    runs-on: [self-hosted, filament-debian]
     if: github.event_name == 'release' || inputs.platform == 'android' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -238,7 +238,7 @@ jobs:
 
   maven-publish:
     name: maven-publish (${{ matrix.repository }})
-    runs-on: 'ubuntu-24.04'
+    runs-on: [self-hosted, filament-debian]
     # Depends on the the Android build for the Android binaries.
     # Depends on the Mac, Linux, and Windows builds for host tools.
     needs: [build-mac, build-linux, build-windows, build-android]
@@ -347,7 +347,7 @@ jobs:
 
   build-ios:
     name: build-ios
-    runs-on: macos-15
+    runs-on: [self-hosted, filament-mac-arm]
     if: github.event_name == 'release' || inputs.platform == 'ios' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -385,7 +385,7 @@ jobs:
 
   build-windows:
     name: build-windows
-    runs-on: windows-2022
+    runs-on: [self-hosted, filament-windows]
     if: github.event_name == 'release' || inputs.platform == 'windows' || inputs.platform == 'all'
     permissions:
       contents: write
