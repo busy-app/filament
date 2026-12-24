@@ -108,8 +108,14 @@ class FilamentPublishPlugin : Plugin<Project> {
         project.extensions.configure(SigningExtension::class.java) { signing ->
             val signingKey = providers.gradleProperty("signingKey").orNull
             val signingPassword = providers.gradleProperty("signingPassword").orNull
+            // optional: sign with this subkey instead of the primary key
+            val signingKeyId = providers.gradleProperty("signingKeyId").orNull
             if (!signingKey.isNullOrEmpty() && !signingPassword.isNullOrEmpty()) {
-                signing.useInMemoryPgpKeys(signingKey, signingPassword)
+                if (signingKeyId.isNullOrEmpty()) {
+                    signing.useInMemoryPgpKeys(signingKey, signingPassword)
+                } else {
+                    signing.useInMemoryPgpKeys(signingKeyId, signingKey, signingPassword)
+                }
             }
 
             val publishing = project.extensions.getByType(PublishingExtension::class.java)
