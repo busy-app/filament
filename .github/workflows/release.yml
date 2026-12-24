@@ -236,14 +236,20 @@ jobs:
             const globber = await glob.create(['out/*.aar', 'out/*.apk', 'out/*.tgz'].join('\n'));
             await upload({ github, context }, await globber.glob(), TAG);
 
-  sonatype-publish:
-    name: sonatype-publish
+  maven-publish:
+    name: maven-publish (${{ matrix.repository }})
     runs-on: 'ubuntu-24.04'
     # Depends on the the Android build for the Android binaries.
     # Depends on the Mac, Linux, and Windows builds for host tools.
     needs: [build-mac, build-linux, build-windows, build-android]
     # The fork publishes only from a full build (platform "all").
     if: github.repository != 'google/filament' && (github.event_name == 'release' || inputs.platform == 'all')
+    # One job per repository, so one can be re-run without the other. Reposilite has no staging and
+    # refuses a second upload: delete a half-uploaded version there before re-running its job.
+    strategy:
+      fail-fast: false
+      matrix:
+        repository: [central, reposilite]
     permissions:
       contents: write
     steps:
@@ -286,15 +292,21 @@ jobs:
         env:
           SIGNING_KEY: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEY }}
           SIGNING_KEY_ID: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEYID }}
-      - name: Publish To Sonatype
-        # The version is the tag without its "v". MAVEN_AUTO_RELEASE=true publishes the staging
-        # repository; otherwise it is only closed (validated), to be published from the portal.
+      - name: Publish
+        # The version is the tag without its "v". On Central, MAVEN_AUTO_RELEASE=true publishes the
+        # staging repository; otherwise it is only closed (validated), to be published from the portal.
         run: |
           cd android
-          if [[ "${MAVEN_AUTO_RELEASE}" == "true" ]]; then
-            FINISH=closeAndReleaseSonatypeStagingRepository
+          FINISH=()
+          if [[ "${MAVEN_TARGET}" == "reposilite" ]]; then
+            PUBLISH=publishAllPublicationsToMavenRepository
           else
-            FINISH=closeSonatypeStagingRepository
+            PUBLISH=publishToSonatype
+            if [[ "${MAVEN_AUTO_RELEASE}" == "true" ]]; then
+              FINISH=(closeAndReleaseSonatypeStagingRepository)
+            else
+              FINISH=(closeSonatypeStagingRepository)
+            fi
           fi
           ./gradlew \
               -PGROUP="${MAVEN_GROUP}" \
@@ -307,13 +319,14 @@ jobs:
               -PPOM_DEVELOPER_ID="${OWNER}" \
               -PPOM_DEVELOPER_NAME="${OWNER}" \
               -PFILAMENT_RELEASES_REPO="${REPOSITORY}" \
-              :filament-android:publishToSonatype \
-              :filamat-android:publishToSonatype \
-              :gltfio-android:publishToSonatype \
-              :filament-utils-android:publishToSonatype \
-              :filament-tools:publishToSonatype \
-              "${FINISH}"
+              ":filament-android:${PUBLISH}" \
+              ":filamat-android:${PUBLISH}" \
+              ":gltfio-android:${PUBLISH}" \
+              ":filament-utils-android:${PUBLISH}" \
+              ":filament-tools:${PUBLISH}" \
+              "${FINISH[@]}"
         env:
+          MAVEN_TARGET: ${{ matrix.repository }}
           TAG: ${{ steps.git_ref.outputs.tag }}
           # The verified Central namespace, and the group the AARs are published under.
           MAVEN_NAMESPACE: ${{ vars.MAVEN_NAMESPACE || 'ru.astrainteractive' }}
@@ -324,6 +337,10 @@ jobs:
           # Same secret names as the klibs repositories (Central Portal user token, in-memory key).
           ORG_GRADLE_PROJECT_sonatypeUsername: ${{ secrets.ORG_GRADLE_PROJECT_MAVENCENTRALUSERNAME }}
           ORG_GRADLE_PROJECT_sonatypePassword: ${{ secrets.ORG_GRADLE_PROJECT_MAVENCENTRALPASSWORD }}
+          # FilamentPublishPlugin's own Maven repository, which only the reposilite job publishes to.
+          ORG_GRADLE_PROJECT_RELEASE_REPOSITORY_URL: ${{ vars.REPOSILITE_URL || 'https://reposilite.astrainteractive.ru/releases' }}
+          ORG_GRADLE_PROJECT_SONATYPE_NEXUS_USERNAME: ${{ secrets.ORG_GRADLE_PROJECT_REPOSILITEUSERNAME }}
+          ORG_GRADLE_PROJECT_SONATYPE_NEXUS_PASSWORD: ${{ secrets.ORG_GRADLE_PROJECT_REPOSILITEPASSWORD }}
           ORG_GRADLE_PROJECT_signingKey: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEY }}
           ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEYPASSWORD }}
           ORG_GRADLE_PROJECT_signingKeyId: ${{ secrets.ORG_GRADLE_PROJECT_SIGNINGINMEMORYKEYID }}
