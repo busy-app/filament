@@ -33,7 +33,7 @@ on:
 jobs:
   build-linux:
     name: build-linux
-    runs-on: [self-hosted, Linux, Android]
+    runs-on: 'ubuntu-24.04'
     if: github.event_name == 'release' || inputs.platform == 'desktop' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -141,7 +141,7 @@ jobs:
 
   build-web:
     name: build-web
-    runs-on: [self-hosted, Linux, Android]
+    runs-on: 'ubuntu-24.04-arm'
     if: github.event_name == 'release' || inputs.platform == 'web' || inputs.platform == 'all'
     permissions:
       contents: write
@@ -178,7 +178,7 @@ jobs:
 
   build-android:
     name: build-android
-    runs-on: [self-hosted, Linux, Android]
+    runs-on: 'ubuntu-24.04'
     if: github.event_name == 'release' || inputs.platform == 'android' || inputs.platform == 'all'
     permissions:
       contents: write
