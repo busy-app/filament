@@ -8,11 +8,8 @@ runs:
       run: |
         set -xe
         # See https://askubuntu.com/questions/272248/processing-triggers-for-man-db/1476024#1476024
-        # The self-hosted runners don't have man-db.
-        if dpkg -s man-db > /dev/null 2>&1; then
-            echo "set man-db/auto-update false" | sudo debconf-communicate
-            sudo dpkg-reconfigure man-db
-        fi
+        echo "set man-db/auto-update false" | sudo debconf-communicate
+        sudo dpkg-reconfigure man-db
 
         cd ..
 
@@ -27,7 +24,7 @@ runs:
             mesa-common-dev libxi-dev libxxf86vm-dev \
             libxrandr-dev libxinerama-dev libxcursor-dev libx11-xcb-dev libgbm-dev libdrm-dev \
             libvulkan1 mesa-vulkan-drivers \
-            ninja-build ccache wget
+            ninja-build ccache
 
         # Download and extract the correct CMake binary based on runner architecture
         # We pin the CMake version to avoid sudden breakage due to runner updates.
